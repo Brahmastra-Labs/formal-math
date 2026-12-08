@@ -1,0 +1,26 @@
+name = "redundancy"
+version = "0.1.0"
+defaultTargets = ["Redundancy"]
+
+[leanOptions]
+pp.unicode.fun = true
+relaxedAutoImplicit = false
+autoImplicit = false
+maxSynthPendingDepth = 3
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "0df444a360eaa60ab8c11dca51a86af692955474"
+
+# The library: prior definitions, this paper's definitions, the statements, the proofs.
+[[lean_lib]]
+name = "Redundancy"
+roots = ["Definitions", "PaperDefinitions", "Statement", "Redundancy", "Solution"]
+globs = ["Definitions.+", "PaperDefinitions", "Statement", "Redundancy", "Redundancy.+", "Solution"]
+
+# The statements with their proofs left open (for an external comparison of statements).
+# Not a default target: it is the only file that contains `sorry`.
+[[lean_lib]]
+name = "Challenge"
+roots = ["Challenge"]

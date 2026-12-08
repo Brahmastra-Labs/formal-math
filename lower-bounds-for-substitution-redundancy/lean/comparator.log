@@ -1,0 +1,150 @@
+Comparator run on the final sources.
+
+Tools (rebuilt from their public repositories):
+  comparator   https://github.com/leanprover/comparator   commit 3927ad383f208ae977c340a91c48ac9b497d2097
+  lean4export  https://github.com/leanprover/lean4export  commit 15f6055e299ad5b89345e533cc2192f4cc00f659 (the revision pinned by comparator)
+  nanoda_lib   https://github.com/ammkrn/nanoda_lib       commit 7aa17cf6d5aca6a298db935f5a317076db2d1e25 (cargo build --release)
+  comparator and lean4export were built with Lean v4.33.1 (their lean-toolchain files, which name v4.33.0,
+  were changed to v4.33.1; no other change).
+
+Sandbox: Comparator runs its sub-commands through landrun (Linux landlock), which does not exist on macOS.
+This run used a wrapper around macOS sandbox-exec instead, with the profile
+  (allow default) (deny network*) (deny file-write* (subpath "/")) (allow file-write* (subpath P)) for each
+  writable path P that Comparator requests (/dev, and <project>/.lake for the two builds),
+and with the environment reduced to the variables Comparator passes. It denies network access and file
+writes outside those paths. It is not landlock: reads and execution are not restricted.
+
+Command, from the project directory:
+  COMPARATOR_LANDRUN=<tools>/sandbox-landrun.sh COMPARATOR_LEAN4EXPORT=<tools>/lean4export \
+    COMPARATOR_NANODA=<tools>/nanoda_bin lake env <tools>/comparator comparator.json
+Start: 2026-12-07 08:38:36 UTC. Exit code: 0. Wall time: 149 s.
+Sources: sha256 of the manifest sources.sha256, before and after the run:
+  40556cc83e6abc6c7e6df7e5a3202a01b41047628ba45155d029e4ca9b0bbfe3
+sha256 of comparator.json (108 theorem names): 628d3ea5edfbd5922835cc90aebeabb615b58713bd83c7c0d5324a5efbf8bb84
+Below: stdout and stderr of the command. The two long lines listing the exported names are omitted, and
+absolute paths are replaced by <project>, <tools> and <tmpfile>; nothing else is changed.
+----
+Building Challenge
+sandbox-landrun.sh: sandbox-exec (writes allowed only under: /dev <project>/.lake; network denied): lake build Challenge
+⚠ [8712/8713] Built Challenge (4.0s)
+warning: Challenge.lean:14:8: declaration uses `sorry`
+warning: Challenge.lean:17:8: declaration uses `sorry`
+warning: Challenge.lean:20:8: declaration uses `sorry`
+warning: Challenge.lean:23:8: declaration uses `sorry`
+warning: Challenge.lean:26:8: declaration uses `sorry`
+warning: Challenge.lean:29:8: declaration uses `sorry`
+warning: Challenge.lean:32:8: declaration uses `sorry`
+warning: Challenge.lean:35:8: declaration uses `sorry`
+warning: Challenge.lean:38:8: declaration uses `sorry`
+warning: Challenge.lean:41:8: declaration uses `sorry`
+warning: Challenge.lean:44:8: declaration uses `sorry`
+warning: Challenge.lean:47:8: declaration uses `sorry`
+warning: Challenge.lean:50:8: declaration uses `sorry`
+warning: Challenge.lean:53:8: declaration uses `sorry`
+warning: Challenge.lean:56:8: declaration uses `sorry`
+warning: Challenge.lean:59:8: declaration uses `sorry`
+warning: Challenge.lean:62:8: declaration uses `sorry`
+warning: Challenge.lean:65:8: declaration uses `sorry`
+warning: Challenge.lean:68:8: declaration uses `sorry`
+warning: Challenge.lean:71:8: declaration uses `sorry`
+warning: Challenge.lean:74:8: declaration uses `sorry`
+warning: Challenge.lean:77:8: declaration uses `sorry`
+warning: Challenge.lean:80:8: declaration uses `sorry`
+warning: Challenge.lean:83:8: declaration uses `sorry`
+warning: Challenge.lean:86:8: declaration uses `sorry`
+warning: Challenge.lean:89:8: declaration uses `sorry`
+warning: Challenge.lean:92:8: declaration uses `sorry`
+warning: Challenge.lean:95:8: declaration uses `sorry`
+warning: Challenge.lean:98:8: declaration uses `sorry`
+warning: Challenge.lean:101:8: declaration uses `sorry`
+warning: Challenge.lean:104:8: declaration uses `sorry`
+warning: Challenge.lean:107:8: declaration uses `sorry`
+warning: Challenge.lean:110:8: declaration uses `sorry`
+warning: Challenge.lean:113:8: declaration uses `sorry`
+warning: Challenge.lean:116:8: declaration uses `sorry`
+warning: Challenge.lean:119:8: declaration uses `sorry`
+warning: Challenge.lean:122:8: declaration uses `sorry`
+warning: Challenge.lean:125:8: declaration uses `sorry`
+warning: Challenge.lean:128:8: declaration uses `sorry`
+warning: Challenge.lean:131:8: declaration uses `sorry`
+warning: Challenge.lean:134:8: declaration uses `sorry`
+warning: Challenge.lean:137:8: declaration uses `sorry`
+warning: Challenge.lean:140:8: declaration uses `sorry`
+warning: Challenge.lean:143:8: declaration uses `sorry`
+warning: Challenge.lean:146:8: declaration uses `sorry`
+warning: Challenge.lean:149:8: declaration uses `sorry`
+warning: Challenge.lean:152:8: declaration uses `sorry`
+warning: Challenge.lean:155:8: declaration uses `sorry`
+warning: Challenge.lean:158:8: declaration uses `sorry`
+warning: Challenge.lean:161:8: declaration uses `sorry`
+warning: Challenge.lean:164:8: declaration uses `sorry`
+warning: Challenge.lean:167:8: declaration uses `sorry`
+warning: Challenge.lean:170:8: declaration uses `sorry`
+warning: Challenge.lean:173:8: declaration uses `sorry`
+warning: Challenge.lean:176:8: declaration uses `sorry`
+warning: Challenge.lean:179:8: declaration uses `sorry`
+warning: Challenge.lean:182:8: declaration uses `sorry`
+warning: Challenge.lean:185:8: declaration uses `sorry`
+warning: Challenge.lean:188:8: declaration uses `sorry`
+warning: Challenge.lean:191:8: declaration uses `sorry`
+warning: Challenge.lean:194:8: declaration uses `sorry`
+warning: Challenge.lean:197:8: declaration uses `sorry`
+warning: Challenge.lean:200:8: declaration uses `sorry`
+warning: Challenge.lean:203:8: declaration uses `sorry`
+warning: Challenge.lean:206:8: declaration uses `sorry`
+warning: Challenge.lean:209:8: declaration uses `sorry`
+warning: Challenge.lean:212:8: declaration uses `sorry`
+warning: Challenge.lean:215:8: declaration uses `sorry`
+warning: Challenge.lean:218:8: declaration uses `sorry`
+warning: Challenge.lean:221:8: declaration uses `sorry`
+warning: Challenge.lean:224:8: declaration uses `sorry`
+warning: Challenge.lean:227:8: declaration uses `sorry`
+warning: Challenge.lean:230:8: declaration uses `sorry`
+warning: Challenge.lean:233:8: declaration uses `sorry`
+warning: Challenge.lean:236:8: declaration uses `sorry`
+warning: Challenge.lean:239:8: declaration uses `sorry`
+warning: Challenge.lean:242:8: declaration uses `sorry`
+warning: Challenge.lean:245:8: declaration uses `sorry`
+warning: Challenge.lean:248:8: declaration uses `sorry`
+warning: Challenge.lean:251:8: declaration uses `sorry`
+warning: Challenge.lean:254:8: declaration uses `sorry`
+warning: Challenge.lean:257:8: declaration uses `sorry`
+warning: Challenge.lean:260:8: declaration uses `sorry`
+warning: Challenge.lean:263:8: declaration uses `sorry`
+warning: Challenge.lean:266:8: declaration uses `sorry`
+warning: Challenge.lean:269:8: declaration uses `sorry`
+warning: Challenge.lean:272:8: declaration uses `sorry`
+warning: Challenge.lean:275:8: declaration uses `sorry`
+warning: Challenge.lean:278:8: declaration uses `sorry`
+warning: Challenge.lean:281:8: declaration uses `sorry`
+warning: Challenge.lean:284:8: declaration uses `sorry`
+warning: Challenge.lean:287:8: declaration uses `sorry`
+warning: Challenge.lean:290:8: declaration uses `sorry`
+warning: Challenge.lean:293:8: declaration uses `sorry`
+warning: Challenge.lean:296:8: declaration uses `sorry`
+warning: Challenge.lean:299:8: declaration uses `sorry`
+warning: Challenge.lean:302:8: declaration uses `sorry`
+warning: Challenge.lean:305:8: declaration uses `sorry`
+warning: Challenge.lean:308:8: declaration uses `sorry`
+warning: Challenge.lean:311:8: declaration uses `sorry`
+warning: Challenge.lean:314:8: declaration uses `sorry`
+warning: Challenge.lean:317:8: declaration uses `sorry`
+warning: Challenge.lean:320:8: declaration uses `sorry`
+warning: Challenge.lean:323:8: declaration uses `sorry`
+warning: Challenge.lean:326:8: declaration uses `sorry`
+warning: Challenge.lean:329:8: declaration uses `sorry`
+warning: Challenge.lean:332:8: declaration uses `sorry`
+warning: Challenge.lean:335:8: declaration uses `sorry`
+Build completed successfully (8713 jobs).
+[list of exported names omitted]
+Building Solution
+sandbox-landrun.sh: sandbox-exec (writes allowed only under: /dev <project>/.lake; network denied): lake build Solution
+Build completed successfully (9114 jobs).
+[list of exported names omitted]
+sandbox-landrun.sh: sandbox-exec (writes allowed only under: /dev; network denied): <tools>/nanoda_lib/target/release/nanoda_bin <tmpfile>
+[list of exported names omitted]
+Running nanoda kernel on solution
+Nanoda kernel accepts the solution
+Running Lean default kernel on solution.
+Lean default kernel accepts the solution
+Your solution is okay!

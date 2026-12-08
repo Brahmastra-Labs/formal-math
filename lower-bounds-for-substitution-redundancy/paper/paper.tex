@@ -1,0 +1,880 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array,longtable}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}\newtheorem{remark}[theorem]{Remark}
+\newcommand{\SR}{\mathsf{SR}^-}\newcommand{\PR}{\mathsf{PR}^-}\newcommand{\SPR}{\mathsf{SPR}^-}
+\newcommand{\RAT}{\mathsf{RAT}^-}\newcommand{\BC}{\mathsf{BC}^-}
+\newcommand{\DSR}{\mathsf{DSR}^-}\newcommand{\DRAT}{\mathsf{DRAT}^-}\newcommand{\DBC}{\mathsf{DBC}^-}
+\newcommand{\up}{\vdash_1}
+\title{Lower Bounds for Substitution Redundancy\\ and Equivalence with In-Place Extended Resolution}
+\author{Tristen Harr}
+\date{}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Buss and Thapen studied proof systems that add clauses by redundancy rules, from blocked clauses
+to substitution redundancy, without new variables: $\BC,\dots,\SR$ without deletion and
+$\DBC,\dots,\DSR$ with deletion. We answer two of their questions. With high probability, an
+unsatisfiable random 3-XOR system requires $\SR$ refutations of size $2^{\Omega(n)}$ but has a
+polynomial-size refutation in a Frege system, so $\SR$ does not simulate Frege systems. The
+lower bound also holds for random regular 3-CNF formulas of large constant density, and for
+refutations with deletion that keep the input clauses subsumed. With unrestricted deletion,
+every unsatisfiable \mbox{3-XOR} system in which every variable occurs has a polynomial-size $\DBC$
+refutation. On formulas with that property, the five systems with deletion are equivalent to
+one another and to extended resolution with deletion in which only the variables of the formula
+may be defined, and redefined once no clause contains them. Whether they simulate extended
+resolution remains open. Finally, $\DBC$ simulates $\mathrm{Res}(k)$ for every $k$.
+Simulations bound the size of the converted refutation, not the time of the conversion. The
+theorems are formalised in Lean~4, with the Frege upper bound proved for one Frege system. The
+lower bounds have content only for astronomically large $n$.
+\end{abstract}
+
+\section{Introduction}
+
+SAT solvers certify unsatisfiability with proofs. The standard format, DRAT~\cite{WHH14}, rests
+on a rule that does not preserve logical consequence: a clause $C$ may be added to a set $\Gamma$
+of clauses when an efficiently checkable condition guarantees that $\Gamma\wedge C$ is
+satisfiable if $\Gamma$ is. Blocked clauses~\cite{Kullmann99a,Kullmann99}, resolution asymmetric
+tautologies (RAT)~\cite{JHB12}, propagation redundancy (PR)~\cite{HKB17,HKB20} and substitution
+redundancy (SR)~\cite{BT21} are increasingly general conditions of this kind. With new variables
+in $C$, each of these rules simulates extended resolution, because an extension
+axiom~\cite{Tseitin68} is a blocked clause~\cite{Kullmann99}.
+
+Buss and Thapen~\cite{BT21} therefore studied the systems $\BC$, $\RAT$, $\SPR$, $\PR$ and
+$\SR$, in which every clause uses only variables of the input, and the systems
+$\DBC,\dots,\DSR$, in which clauses may also be deleted. They showed that $\SPR$ has short
+refutations of many formulas that are hard for resolution, and they proved an exponential lower
+bound for $\RAT$. Among the questions they left open are the following
+three~\cite[Section~6]{BT21}. We answer the first two.
+\begin{enumerate}
+\item \emph{Does $\SPR$, or even $\SR$, simulate Frege systems?} No. With high probability,
+  every unsatisfiable random 3-XOR system on $n$ variables requires $\SR$ refutations of size
+  $2^{\Omega(n)}$ (Theorem~\ref{thm:xor}) and has a Frege refutation of polynomial size
+  (Proposition~\ref{prop:other}). The same lower bound holds for random regular 3-CNF formulas
+  of large constant density (Theorem~\ref{thm:cnf}).
+\item \emph{Do $\SPR$, $\mathsf{DSPR}^-$ or $\DSR$ have polynomial-size refutations of all
+  unsatisfiable 3-XOR systems?} $\SPR$ does not, and neither does $\SR$
+  (Theorem~\ref{thm:xor}). On systems in which every variable occurs, $\mathsf{DSPR}^-$ and
+  $\DSR$ do, and so does $\DBC$ (Theorem~\ref{thm:xorpoly}).
+\item \emph{Does $\mathsf{DPR}^-$ or $\DSR$ simulate extended resolution?} This remains open. On
+  formulas in which every variable occurs, the five systems with deletion are equivalent to one
+  another and to \emph{in-place extended resolution}: extended resolution with deletion in
+  which only the $n$ variables of the formula can be defined, and redefined once no clause
+  contains them
+  (Theorem~\ref{thm:equiv}). So the question is the same for all five systems, and it is
+  equivalent to each of the following: in-place extended resolution simulates extended
+  resolution; DRAT with one new variable does; $\DRAT$ refutations of a formula in which one
+  variable has been replaced by a chain of copies can be converted into refutations of the
+  formula itself (Corollary~\ref{cor:iff}).
+\end{enumerate}
+We measure simulations by the size of the converted refutation. Buss and Thapen also require
+the conversion to run in polynomial time, which we do not prove (Section~\ref{sec:prelim}). The
+answers to the first two questions do not depend on this difference.
+
+\paragraph{Deletion.}
+Table~\ref{tab:main} shows how much deletion the lower bounds survive. They are unaffected by
+any deletion that keeps every clause of the input subsumed (Theorem~\ref{thm:keep}). The
+refutations of Theorem~\ref{thm:xorpoly} use deletion differently: once no clause contains a
+variable, RAT steps give it a new meaning. On random regular 3-CNF formulas, releasing a single
+variable in this way is not enough (Theorem~\ref{thm:release}). With arbitrary deletion,
+in-place refutations whose definitions have bounded degree and $\DRAT$ refutations whose RAT
+steps add clauses of bounded weight require exponential size (Corollary~\ref{cor:inplace},
+Proposition~\ref{prop:weighted}).
+
+\paragraph{Further results.}
+The lower bound of Theorem~\ref{thm:xor} uses that the random 3-XOR systems have \emph{trivial
+kernel}: no nonempty set of variables meets every equation an even number of times. Some such
+condition is needed, since Tseitin formulas have polynomial-size refutations already in
+$\SPR$~\cite[Theorem~4.10]{BT21}, by the symmetry that negates the variables on a
+cycle~\cite[Lemma~4.8]{BT21}. The unsatisfiable random
+3-XOR systems also have polynomial-size refutations in extended resolution and in tree-like
+$\mathrm{Res}(\oplus)$~\cite{IS20} (Proposition~\ref{prop:other}). Some 3-XOR systems have $\SR$
+refutations of linear size but require size $2^{\Omega(n^{1/5})}$ in $\PR$
+(Proposition~\ref{prop:srpr}). For random regular 3-CNF formulas we know of no polynomial upper
+bound in any proof system, so Theorem~\ref{thm:cnf} is a lower bound and not a separation. We
+prove nothing about random 3-CNF formulas or 3-XOR systems whose clauses or equations are
+chosen independently.
+
+Yolcu and Heule ask: ``Is there a subsystem of Frege stronger than resolution that $\DBC$
+simulates?''~\cite[Question~8]{YH23}. In the sense of Section~\ref{sec:prelim} there is one. A
+refutation in $\mathrm{Res}(k)$, or in DNF-resolution, whose lines are disjunctions of
+conjunctions of literals, can be converted into a $\DBC$ refutation of size polynomial in
+the sizes of the given refutation and of the formula (Theorem~\ref{thm:dnf}(a)). Their
+definition allows no dependence on the formula. For each constant $k$, some formulas have
+polynomial-size refutations in $\mathrm{Res}(k+1)$ but require exponential size in
+$\mathrm{Res}(k)$~\cite{SBI04}. Conversely, a $\DRAT$ refutation whose RAT steps use $k$ pivot
+variables can be converted into a DNF-resolution refutation larger by a factor $2^{k}$ times a
+polynomial (Theorem~\ref{thm:dnf}(b)).
+
+\paragraph{Method.}
+The lower bounds combine restrictions with families of partial assignments of the kind used in
+width lower bounds for resolution~\cite{BSW01,AD08}. A line added by a redundancy rule is
+charged to the restrictions at which its witness can pass the check, and these are few
+(Section~\ref{sec:lb}). The simulations eliminate variables from a refutation by resolving on
+them, as in~\cite[Section~3]{BT21}, and then give them new definitions
+(Section~\ref{sec:equiv}).
+
+\begin{table}[t]\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Deletion permitted & random 3-XOR & random regular 3-CNF \\
+\midrule
+none & $2^{\Omega(n)}$ \ (Theorem~\ref{thm:xor}) & $2^{\Omega(n)}$ \ (Theorem~\ref{thm:cnf}) \\
+derived, subsumed or implied clauses & $2^{\Omega(n)}$ \ (Theorem~\ref{thm:keep}) & $2^{\Omega(n)}$ \ (Theorem~\ref{thm:keep}) \\
+boundedly many input clauses & $2^{\Omega(n)}$ \ (Theorem~\ref{thm:xorrel}) & $2^{\Omega(n)}$ \ (Theorem~\ref{thm:keep}) \\
+all clauses of one variable & $2^{\Omega(n)}$ \ (Theorem~\ref{thm:xorrel}) & $2^{\Omega(n)}$ \ (Theorem~\ref{thm:release}) \\
+arbitrary & polynomial \ (Theorem~\ref{thm:xorpoly}) & open \\
+\bottomrule
+\end{tabular}
+\caption{Number of clauses added by a $\DSR$ refutation, with high probability. The lower bounds
+hold for all five systems, and on 3-XOR systems for every right-hand side that makes the system
+unsatisfiable. The upper bound holds already for $\DBC$.}
+\label{tab:main}
+\end{table}
+
+\paragraph{Related work.}
+Kullmann introduced blocked clauses~\cite[Section~3]{Kullmann99a} and generalised extended
+resolution (GER), which is based on them~\cite{Kullmann99}. He proved a lower bound $c^n$, for a
+constant $c>1$, for GER without new variables on the pigeonhole principle with parameter
+$n$, for large $n$~\cite[Lemma~9.4]{Kullmann99}. Propagation redundancy without new variables is
+due to Heule, Kiesl and Biere~\cite{HKB17}, and substitution redundancy to Buss and
+Thapen~\cite{BT21}. They proved that $\DRAT$ simulates $\mathsf{DPR}^-$~\cite[Theorem~3.3]{BT21}, removing the
+new variable from the simulation of Heule and Biere~\cite{HB18}, and
+Theorem~\ref{thm:equiv}(d) extends this to $\DSR$. Their Theorem~5.4 is an exponential lower
+bound for $\DRAT$ refutations of the bit pigeonhole principle that never delete an input
+clause; Theorem~\ref{thm:keep} is its analogue for $\DSR$ on random formulas. Their suggestion
+of random 3-XOR systems as hard instances is credited to Nordstr\"om~\cite[Section~6]{BT21}.
+Yolcu and Heule~\cite{YH23} and Yolcu~\cite{Yolcu24} exponentially separated $\RAT$, GER without
+new variables and set-blocked clauses without new variables from one another. That extended
+resolution simulates DRAT is due to Kiesl, Rebola-Pardo and Heule~\cite{KRH18}.
+
+\section{Preliminaries}\label{sec:prelim}
+
+\paragraph{Clauses.}
+A \emph{literal} is a variable $x$ or its negation $\bar x$; a \emph{clause} is a set of
+literals containing no complementary pair; a CNF is a finite set of clauses. We write
+$\Gamma\up\bot$ if the empty clause is derivable from $\Gamma$ by resolution steps in which one
+premise is a unit clause, and, for a clause $C$, $\Gamma\up C$ if $\Gamma\cup\{\{\bar p\}:p\in C\}\up\bot$.
+
+\paragraph{Substitutions.}
+A \emph{substitution} $\tau$ maps every variable to $0$, to $1$, or to a literal. It \emph{moves} the variables
+that it does not map to themselves. It is a \emph{partial assignment} if every variable is
+mapped to a constant or to itself, and its domain is then the set of variables it moves. We write $\tau\models C$ if $\tau(C)$ contains $1$ or a
+complementary pair, and let $\Gamma|_\tau$ consist of the clauses $\tau(C)$ with the constant
+$0$ removed, for $C\in\Gamma$ with $\tau\not\models C$. For a clause $C$, $\alpha_C$ denotes
+the partial assignment with domain the variables of $C$ that falsifies $C$.
+
+\paragraph{Redundancy rules~\cite{HKB20,BT21}.}
+A clause $C$ is \emph{substitution redundant} (SR) with respect to $\Gamma$ if there is a
+substitution $\tau$, the \emph{witness}, such that
+\[
+  \tau\models C \quad\text{and}\quad \Gamma|_{\alpha_C}\up E \ \text{ for every } E\in\Gamma|_\tau .
+\]
+It is PR if $\tau$ can be taken to be a partial assignment, and SPR if moreover the domain of
+$\tau$ is the set of variables of $C$. A clause $C=p\vee C'$ is RAT on $p$ with respect to $\Gamma$
+if for every clause $\bar p\vee D'$ of $\Gamma$ either $C'\cup D'$ contains a complementary
+pair or $\Gamma\up p\vee C'\vee D'$; it is \emph{blocked} (BC) if the first alternative always
+holds. Each rule is a special case of the next in the order BC, RAT, SPR, PR, SR, and in each
+case $\Gamma\wedge C$ is satisfiable whenever $\Gamma$ is~\cite{BT21}.
+
+\paragraph{Proof systems.}
+Let $\mathsf R$ be one of the five rules and $F$ a CNF. A refutation of $F$ in $\mathsf R^-$ is
+a sequence of clauses $C_1,\dots,C_s=\bot$ over the variables of $F$ such that each $C_i$
+satisfies $\Gamma_i\up C_i$ or is $\mathsf R$ with respect to $\Gamma_i=F\cup\{C_1,\dots,C_{i-1}\}$.
+Its size is $s$, and $|F|$ denotes the number of clauses of $F$. In $\mathsf{DR}^-$ a step may
+instead delete any clause of the current set, including a clause of $F$, and redundancy is
+checked against the current set. Lower bounds count the clauses added. Upper bounds and
+simulations count all steps, additions and deletions.
+
+\paragraph{Simulation.}
+A system \emph{simulates} another if there is a polynomial $q$ such that every refutation of
+size $s$ of a formula $F$ in the second system gives a refutation of $F$ in the first of size at
+most $q(n+|F|+s)$, where $n$ is the number of variables of the given refutation. Two systems are \emph{equivalent} if
+each simulates the other. Two stronger definitions are in use. Buss and Thapen~\cite{BT21} require the conversion to be
+computable in polynomial time, which we do not prove. Yolcu and Heule~\cite{YH23} bound the size
+by a polynomial in the size of the given refutation alone. A system that does not simulate
+another in our sense does not simulate it in either of these.
+
+\paragraph{In-place extended resolution.}
+Fix a set $X$ of variables, the \emph{pool}, whose elements are also called names. An in-place extended resolution derivation from
+$F$ is a sequence of steps, each of which adds a clause obtained from the current set by
+resolution or weakening, deletes a clause, or adds the at most four clauses expressing
+$z\leftrightarrow g(a,b)$, where $g$ is a binary Boolean function, $a,b\ne z$, and $z\in X$
+occurs in no clause of the current set. Such a definition counts as four steps. A variable may
+thus be redefined once no clause contains it. \emph{Extended resolution}, without
+qualification, is the textbook system with extensions $z\leftrightarrow a\wedge b$ of new
+variables and no deletion.
+
+\paragraph{Frege.}
+A Frege system is a finite set of sound schematic inference rules, over an adequate set of
+connectives, that is implicationally complete: whatever follows semantically from given formulas
+is derivable from them~\cite[Section~2]{CR79}. All statements about Frege systems in this paper
+are proved for one of them, Shoenfield's system: connectives $\neg,\vee$, the axiom scheme
+$\neg A\vee A$, and the rules \emph{expansion} $A\,/\,B\vee A$, \emph{contraction}
+$A\vee A\,/\,A$, \emph{associativity} $A\vee(B\vee C)\,/\,(A\vee B)\vee C$ and \emph{cut}
+$A\vee B,\ \neg A\vee C\,/\,B\vee C$ (see~\cite[Section~2.1]{PRT22}, with constants and
+the axiom $A\vee\neg A$). A refutation
+of a CNF $F$ is a sequence of formulas that contains a formula together with its negation. Each
+formula is inferred from earlier ones by a rule or is a clause of $F$, written as a disjunction
+$\ell_1\vee(\ell_2\vee\cdots)$ of its literals in any order, possibly with repetitions. Its size
+is its number of symbols, one for each occurrence of a variable or connective. Frege systems
+over the same connectives simulate one another~\cite[Theorem~2.3, Corollary~2.4]{CR79}; for
+different connectives Cook and Reckhow refer to Reckhow's thesis~\cite[p.~40]{CR79}.
+
+\paragraph{3-XOR systems.}
+A \emph{3-XOR system} is a finite set of equations $x\oplus y\oplus z=b$ over $\mathbb F_2$, each
+on three distinct variables, encoded as a CNF by the four clauses of width three that exclude
+the assignments violating each equation.
+
+\paragraph{Random formulas.}
+Let $n=3N$. A \emph{short configuration} is a set of $j\le4$ clauses, or equations, involving at
+most $2j$ variables. A \emph{random $2P$-regular 3-CNF formula} is chosen uniformly among the
+formulas in which every clause has three distinct variables, every literal occurs in exactly $P$
+clauses, and no short configuration occurs, that is, the incidence graph has girth at least ten;
+such a formula has $2PN$ clauses. This is the configuration model, in which the $P$ copies of each
+literal are matched uniformly at random to the $6PN$ positions of the clauses, conditioned on
+containing no short configuration: every formula arises from the same number of matchings. For a
+\emph{random 3-XOR system}, take six independent uniformly random permutations of the variables.
+A permutation $\pi$ partitions the variables into the $N$ triples
+$\{\pi(3i+1),\pi(3i+2),\pi(3i+3)\}$, $0\le i<N$. Remove one
+triple from every minimal short configuration, by a fixed rule, and place an equation on each
+remaining triple. The right-hand sides are arbitrary, every variable occurs in at most six
+equations, and $n$ ranges over multiples of $3\cdot2^{30}$. \emph{With high probability} means
+with probability tending to one as $n\to\infty$: for every $\varepsilon>0$ and all sufficiently
+large $n$, the stated property holds for at least a $1-\varepsilon$ fraction of the formulas or,
+for 3-XOR systems, of the sextuples of permutations, where it is required of every choice of
+right-hand sides.
+
+\section{Results}\label{sec:results}
+
+We state the results, lower bounds without deletion first.
+Sections~\ref{sec:lb}--\ref{sec:reg} outline the proofs.
+
+\begin{theorem}\label{thm:xor}
+With high probability, a random 3-XOR system on $n$ variables has the following property:
+whatever the right-hand sides, if the system is unsatisfiable then every $\SR$ refutation of
+it has $2^{\Omega(n)}$ lines.
+\end{theorem}
+
+\begin{theorem}\label{thm:cnf}
+For every sufficiently large $P$, a random $2P$-regular 3-CNF formula on $n$ variables is,
+with high probability, unsatisfiable, and every $\SR$ refutation of it has $2^{\Omega(n)}$ lines.
+\end{theorem}
+
+Here $P\ge 4304$ suffices; the formula then has $2P/3>2869$ clauses per variable. The constants
+hidden in $\Omega$ in Theorems~\ref{thm:xor}--\ref{thm:xorrel} are explicit but extremely small
+(Section~\ref{sec:formal}). The next three theorems allow deletion.
+
+\begin{theorem}\label{thm:keep}
+Let $F$ be a random 3-XOR system or a random $2P$-regular 3-CNF formula with $P$ sufficiently
+large. With high probability, if $F$ is unsatisfiable then a $\DSR$ refutation of $F$ adds
+$2^{\Omega(n)}$ clauses whenever
+\begin{enumerate}
+\item[(a)] every clause of $F$ contains, at all times, a clause of the current set; or
+\item[(b)] a clause is deleted only if it follows from the remaining ones by unit propagation; or
+\item[(c)] $F$ is the random regular 3-CNF formula and at most $(P-5)/2$ clauses of $F$ are deleted, at arbitrary times,
+      together with any derived clauses.
+\end{enumerate}
+\end{theorem}
+
+Call two variables \emph{far apart} if their distance is at least five in the graph in which
+two variables are adjacent when they share a clause. For $r\ge0$ let $E^r_0(s)=s$ and
+$E^r_{k+1}(s)=r^2+4(E^r_k(s)+r)^2$; then $2E^r_k(s)\le(5(s+r+1))^{2^k}$.
+
+\begin{theorem}\label{thm:release}
+Let $F$ be a random $2P$-regular 3-CNF formula with $P$ sufficiently large. There is a
+constant $\varepsilon_P>0$ such that, with high probability, $F$ is unsatisfiable and the
+following hold.
+\begin{enumerate}
+\item[(a)] For every variable $x$, every $\DSR$ refutation of $F$ in which all deleted clauses
+      of $F$ contain $x$ adds $2^{\Omega(n)}$ clauses. More generally, if all deleted clauses
+      of $F$ contain one of $t\le\varepsilon_Pn$ pairwise far-apart variables, a refutation with
+      $s$ additions satisfies $2^{\Omega(n)}\le 2E^{2P}_t(s)\le(5(s+2P+1))^{2^t}$.
+      Both statements remain true if in addition
+      at most $(P-5)/2$ arbitrary clauses of $F$ are deleted.
+\item[(b)] Let $X$ be a set
+      of at most $\varepsilon_P n$ pairwise far-apart variables. Every
+      $\mathsf{DPR}^-$ refutation of $F$ in which all deleted clauses of $F$ contain a variable
+      of $X$, and every added clause contains at most one variable of $X$, adds
+      $2^{\Omega(n)}$ clauses.
+\end{enumerate}
+\end{theorem}
+
+In (a) all $2P$ clauses of $x$ may be deleted, at any time, and $x$ may then be redefined and
+reused without restriction. The theorem does not cover refutations that release many variables
+and use them together; with high probability $F$ stays unsatisfiable after deleting every
+clause that meets any set of $n/10$ variables.
+
+\begin{theorem}\label{thm:xorrel}
+With high probability a random 3-XOR system has the following property, for every right-hand
+side that makes it unsatisfiable. A $\mathsf{DSPR}^-$ refutation with $s$ additions in which
+every deleted clause of the system contains one of $t\le n/2^{197}$ given variables, or which
+deletes at most $t$ clauses of the system, satisfies $2^{\Omega(n)}\le2E^{24}_{3t}(s)\le(5(s+25))^{8^t}$. The same
+holds for $\mathsf{DPR}^-$,
+and for $\DSR$ refutations each of whose witnesses is a partial assignment, moves at most
+$n/2^{197}$ variables outside its clause, or has all its values among the literals of at most
+$n/2^{30}$ variables. For $\DSR$ with
+arbitrary witnesses it holds for $t\le n/d$, where $d$ is the constant of Theorem~\ref{thm:xor}.
+\end{theorem}
+
+The variables need not be far apart. The bound gives $s\ge2^{\Omega(n/8^t)}/5-25$: it
+is exponential for bounded $t$ and void once $8^t$ is of order $n$. Unrestricted deletion
+changes the picture.
+
+\begin{theorem}\label{thm:xorpoly}
+Every unsatisfiable 3-XOR system in which every variable occurs has a $\DBC$ refutation of
+polynomial size, and hence a $\DRAT$, $\mathsf{DSPR}^-$ and $\DSR$ refutation of polynomial
+size.
+\end{theorem}
+
+The next theorem relates the systems with deletion to in-place extended resolution.
+
+\begin{theorem}\label{thm:equiv}
+Let $F$ be a CNF on $n$ variables.
+\begin{enumerate}
+\item[(a)] A $\DRAT$ refutation of $F$ of size $k$ can be converted into an in-place extended
+      resolution refutation of $F$ whose pool is the set of the $n$ variables of $F$, of size
+      polynomial in $n+|F|+k$.
+\item[(b)] If every variable occurs in $F$, an in-place extended resolution refutation of $F$
+      of size $k$ with this pool can be converted into a $\DRAT$ refutation of $F$ of size at
+      most $k$.
+\item[(c)] A $\DRAT$ refutation of $F$ of size $k$ can be converted into
+      a $\DBC$ refutation~\textup{\cite{KRH18,BT21}}, of size $O(k\cdot(n+1)\cdot(|F|+k))$.
+\item[(d)] If every variable occurs in $F$, a $\DSR$ refutation of $F$ of size $k$ can be
+      converted into a $\DRAT$ refutation of $F$ of size polynomial in $n+|F|+k$.
+\end{enumerate}
+\end{theorem}
+
+Each system $\mathsf{DR}^-$ contains the previous one in the order $\DBC,\dots,\DSR$. So on
+formulas in which every variable occurs, these five systems and in-place extended resolution on
+the variables of the formula are equivalent. No part uses a variable outside the formula
+(Section~\ref{sec:equiv}). RAT clauses of width two suffice: a $\DRAT$ refutation of $F$ of size $k$ can be converted into one of size
+polynomial in $n+|F|+k$ in which every line that does not follow by unit propagation is a RAT
+clause of at most two literals.
+
+For a variable $u$ of $F$ and $m\ge0$, the \emph{chain padding} $\mathrm{Pad}_m(F,u)$ is the
+CNF on $n+m$ variables obtained from $F$ by replacing the literal $\bar u$ by $\bar w_m$ and
+adding the clauses $\bar w_{i-1}\vee w_i$ for $1\le i\le m$, where $w_0=u$ and the \emph{chain
+names} $w_1,\dots,w_m$ are new variables. Identifying the chain names with $u$ gives back $F$.
+
+\begin{corollary}\label{cor:iff}
+On formulas in which every variable occurs, the following are equivalent:
+\begin{enumerate}
+\item[(i)] $\DRAT$, or equivalently $\DSR$, simulates extended resolution;
+\item[(ii)] in-place extended resolution with the variables of the formula as pool does;
+\item[(iii)] for some (equivalently, every) constant $c\ge1$, DRAT in which every line may also
+      use $c$ variables not occurring in the formula does;
+\item[(iv)] every $\DRAT$ refutation of $\mathrm{Pad}_m(F,u)$ of size $s$ can be converted into
+      a $\DRAT$ refutation of $F$ of size polynomial in $n+m+|F|+s$.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}[Proof sketch]
+(i) and (ii) are equivalent by Theorem~\ref{thm:equiv}. For (iii), the construction of
+Section~\ref{sec:equiv} removes a variable not occurring in $F$ from a DRAT refutation at
+polynomial cost, hence $c$ of them at a cost polynomial for fixed $c$. For (iv), a $\DRAT$
+refutation of $\mathrm{Pad}_m(F,u)$ and a DRAT refutation of $F$ with $m$ new variables are
+converted into each other with $O(|F|+m)$ further steps: the clauses of $F$ containing
+$\bar u$ follow from the padded formula by unit propagation along the chain, and conversely the
+padded clauses are blocked on $\bar w_m$ and the chain is grown link by link. An extended
+resolution refutation with $m$ extension variables is a DRAT refutation with $m$ new variables,
+and extended resolution simulates DRAT with new variables~\cite{KRH18}.
+\end{proof}
+
+In (iv) no line uses a variable outside the formula. An extended resolution refutation of $F$
+of size $s$ with $t$ extension variables becomes a $\DRAT$ refutation of
+$\mathrm{Pad}_t(F,u)$ of size at most $2s+2|F|+t$. The question is whether the chain can be
+contracted (Proposition~\ref{prop:collapse}).
+
+Lower bounds for refutations that keep the input subsumed extend to additional variables.
+
+\begin{theorem}\label{thm:reg}
+Let $F$ be a CNF on $n$ variables such that every $\DSR$ refutation of $F$ that never deletes a
+clause of $F$, with all $n$ variables usable, adds at least $2^{b-1}$ clauses. Then every $\DSR$
+refutation of $F$ that keeps each clause of $F$ subsumed and may use $t$ additional variables
+adds $a$ clauses with $2^{b+1-\lceil\log_2(n+1)\rceil}\le(4a)^{2^t}$.
+\end{theorem}
+
+As $2^{\lceil\log_2(n+1)\rceil}\le2(n+1)$, this gives $a\ge(S/(n+1))^{1/2^t}/4$ for
+$S=2^{b-1}$. The additional variables may occur in lines and in witnesses, and may be reused once all
+clauses containing them are deleted. For random 3-XOR systems and random regular 3-CNF formulas
+the bound is $2^{\Omega(n/2^t)}$.
+
+The remaining results separate $\SR$ from $\PR$, treat other proof systems on the two random
+models, and bound restricted refutations with unrestricted deletion.
+
+\begin{proposition}\label{prop:srpr}
+There are unsatisfiable 3-XOR systems on $n$ variables that have $\SR$ refutations with
+$O(n)$ lines and on which every $\PR$ refutation has $2^{\Omega(n^{1/5})}$ lines.
+\end{proposition}
+
+\begin{proposition}\label{prop:other}
+On the same random models, other proof systems behave as follows.
+\begin{enumerate}
+\item[(a)] With high probability, every unsatisfiable instance of a random 3-XOR system has
+      refutations of polynomial size in extended resolution, in the sequent calculus with cut,
+      in the Frege system of Section~\ref{sec:prelim}, and in tree-like $\mathrm{Res}(\oplus)$.
+\item[(b)] For $P\ge8$, with high probability every extended resolution refutation of a random
+      $2P$-regular 3-CNF in which each extension variable depends on at most $s$ variables of the formula,
+      or has degree at most $s$ over $\mathbb F_2$, or has depth at most $\log_2 s$, has size at
+      least $\exp\bigl(\Omega(n/s)\,C_P^{-s}\bigr)-2|F|$ for $1\le s\le c_Pn$, where $c_P,C_P>0$ are
+      constants; the number of extension variables is unrestricted.
+\end{enumerate}
+\end{proposition}
+
+In (a) the Frege refutations are obtained by translation. A sequent calculus refutation with
+$s$ symbols of a CNF without the empty clause becomes a Frege refutation with at most
+$200000\,s^4$ symbols, each sequent being written as the disjunction of its formulas.
+Part~(b) turns a linear lower bound on polynomial calculus degree into a size bound by a
+degree--size relation for resolution over polynomials of degree $s$, which is due to
+Pang~\cite[Theorem~1.1]{Pang26}. The formalisation proves the relation in the form it uses, for
+its own formulation of that system and with other constants.
+
+The bound of~(b) survives arbitrary deletion and reuse of names. Read every definition or
+redefinition in an in-place refutation as introducing a fresh variable, and ignore deletions.
+This gives a derivation of no larger size to which the argument applies.
+
+\begin{corollary}\label{cor:inplace}
+For $P\ge8$, with high probability the following holds for a random $2P$-regular 3-CNF $F$. An
+in-place extended resolution refutation of $F$, with any pool, any number of additional names
+and arbitrary deletion, in which every definition, read in this way, depends on at most $s$
+variables, or has degree at most $s$ over $\mathbb F_2$ or over $\mathbb R$, or has depth at most
+$\log_2 s$, or is a threshold function whose integer weights have absolute values summing to at
+most $s$, has size at least $\exp\bigl(\Omega(n/s)\,C_P^{-s}\bigr)-2|F|$ for $1\le s\le c_Pn$. In particular, refutations whose definitions are
+built from XOR gates and at most $d$ layers of other gates, for a constant $d$, need size
+$2^{\Omega(n)}$.
+\end{corollary}
+
+Different definitions may satisfy different conditions, except that the depth condition is
+proved only for refutations all of whose definitions satisfy it. In the last statement, $d$
+non-linear layers give $\mathbb F_2$-degree at most $2^d$, since XOR does not raise it. Definitions of
+high degree are not excluded; the next proposition bounds refutations in which few of them are
+in use at any time. Call a name \emph{high} from its definition
+until its next redefinition if that definition has $\mathbb F_2$-degree greater than $d$, as a
+function of the starting variables, or reads a high name.
+
+\begin{proposition}\label{prop:live}
+For $P\ge8$, with high probability the following holds for a random $2P$-regular 3-CNF $F$ and
+every $1\le d\le c_Pn$. Let an in-place extended resolution refutation of $F$, with $n'$ names
+and unit propagation steps in place of resolution steps, take $k$ steps, and
+let at most $M$ clauses and at most $t$ high names be present after every unit propagation step.
+Then $\exp\bigl(\Omega(n/d)\,C_P^{-d}\bigr)\le 2|F|+k\bigl((2n'+1)(3M)^{2^t}+1\bigr)$.
+\end{proposition}
+
+So if $k$, $M$ and $n'$ are polynomial in $n$ and $d$ is constant, then
+$t\ge\log_2 n-O(\log\log n)$: that many high names are present together at some time. The
+argument of Corollary~\ref{cor:inplace} also applies to $\DRAT$ directly.
+
+\begin{proposition}\label{prop:weighted}
+For $P\ge8$ there is $\varepsilon>0$ such that, with high probability, the following holds for
+a random $2P$-regular 3-CNF $F$. Let $U$ be a set of at most $\varepsilon n$ variables. Give the
+variables of $U$ weight $0$ and the others weight $1$, and call a RAT step on a literal $p$
+admissible if the added clause has total weight $d'\le d$; the variable of $p$ then gets weight
+$d'$. Every $\DRAT$ refutation of $F$ whose RAT steps are admissible, with arbitrary deletion and
+clauses of any width, has a number $k$ of steps with
+$\exp\bigl(\Omega(n/d)\,(2C_P)^{-d}\bigr)\le 2|F|+k(|F|+k)(n+4)$ whenever $1\le d\le\varepsilon n$,
+which makes $k$ superpolynomial for $d\le c\log n$ with a suitable constant $c>0$.
+\end{proposition}
+
+\section{The lower bound method}\label{sec:lb}
+
+Theorems~\ref{thm:xor}--\ref{thm:xorrel} share one counting argument. Each of many
+restrictions carries a family of partial assignments and is charged to the first line of the
+refutation that is consistent with that family, and each line is charged by few restrictions.
+
+\paragraph{Families and rigid pairs.}
+Fix an unsatisfiable formula $F$ and partial assignments $\rho_1,\dots,\rho_M$, the
+\emph{restrictions}. For each $i$ we construct a nonempty family $\mathcal H_i$ of partial
+assignments of bounded size that are compatible with $\rho_i$, as in width lower bounds for
+resolution~\cite{BSW01,AD08}. The family is closed under subsets, no member falsifies a clause
+of $F$, and every member not of maximal size can be extended to any further variable. Call a
+clause narrow if its width is below a fixed threshold, and wide otherwise. A clause
+$C$ is \emph{present at $i$} if $\alpha_C\in\mathcal H_i$. The empty clause is present at every
+$i$. If $\Gamma\up C$ and $C$ is narrow and present at $i$, then some clause of $\Gamma$ is
+present at $i$. Hence the first line of a refutation that is present at $i$ is wide or was
+added by the redundancy rule.
+
+A pair $(C,\tau)$ of a clause and a substitution is \emph{rigid at $i$} if $\beta\circ\tau$
+falsifies $Q$ for some member $\beta\supseteq\alpha_C$ of $\mathcal H_i$ and some clause $Q$
+that $\tau$ does not satisfy, where $Q$ is a clause of $F$ or $C$ itself. Then $Q|_\tau$
+cannot be derived by unit propagation within the family, as a witness requires.
+Suppose that every pair $(C,\tau)$ with $C$ narrow is rigid at all but a $2^{-b}$ fraction of
+the indices, and that every wide clause is present at no more than that fraction. Counting for
+each line the indices at which it is the first present line shows that the refutation has at
+least $2^{b-1}$ lines.
+
+\paragraph{Deletion.}
+Rigidity refers only to clauses of $F$ and to the line itself. Hence deleting derived clauses
+does not affect the count, and neither does deleting a clause of $F$ that stays subsumed
+(Theorem~\ref{thm:keep}(a)). For Theorem~\ref{thm:keep}(b), a refutation that deletes only
+implied clauses is converted into one that keeps the input subsumed by adding unit
+propagation lines. For Theorem~\ref{thm:keep}(c), each restriction is extended by an assignment
+that satisfies two literals of every deleted clause. It exists by Hall's theorem, and no
+deleted clause is then needed as $Q$. For Theorem~\ref{thm:release}(a), a variable whose
+clauses are deleted is eliminated from the refutation: every clause set is replaced by its
+resolvents on that variable, as in Section~\ref{sec:reg}. Theorem~\ref{thm:release}(b) uses an
+invariant on pairs of lines that differ in one such variable.
+
+\paragraph{3-XOR systems.}
+For a 3-XOR system the families are those of the width lower bound for linear systems on
+expanders, as for Tseitin formulas~\cite{BSW01,AD08}. Rigidity is proved by cases on the
+witness. A substitution that only negates a set of variables is excluded by the trivial
+kernel. Substitutions that identify variables or replace them by constants are excluded by a
+count over the six permutations.
+
+\paragraph{3-CNF formulas: witnesses that move few variables.}
+For 3-CNF formulas the standard families do not suffice. If $C$ is blocked on a literal of a
+variable $x$, the assignment $\tau$ that flips only $x$ is a witness, and $(C,\tau)$ is rigid
+in no such family. We use families whose members carry, for every variable assigned together
+with its neighbours, two \emph{critical} clauses of $F$ in which the literal of that variable
+is the only satisfied one. A witness that changes the value of an assigned variable falsifies a
+critical clause unless it also changes another variable of that clause. In a formula whose
+small sets of clauses contain more than $3/2$ variables per clause, following these forced
+changes shows that $(C,\tau)$ is rigid unless $\tau$ moves a linear number of variables.
+
+\paragraph{3-CNF formulas: witnesses that move many variables.}
+Let $\tau$ move a set $V$ of at least $\varepsilon n$ variables. A clause of $F$ that contains
+a variable of $V$ is \emph{exceptional} if $\tau$ does not satisfy it and its image contains no
+clause of $F$. Two counting statements hold with high probability. On average over the total
+assignments, at least $\gamma|V|$ clauses that meet $V$ are falsified after $\tau$ is applied.
+The images of at most $\mu|V|$ clauses contain a clause of $F$, where $\mu=(P+8)/2$. For
+$P\ge4304$ we have $16\gamma\ge2\mu+2$, and the two statements then give linearly many
+exceptional clauses whose image is falsified by an assignment extending $\alpha_C$ and
+$\rho_i$. It remains to find one exceptional clause $Q$ for which the at most three new values
+needed to falsify its image can be added to $\alpha_C$ within the family. The values forced by
+a member are those of variables near a set of centres whose size is linear in the size of the
+member. Any three values that falsify no clause are compatible with the two-critical-clause
+condition on every small set, by Hall's theorem. Since the lines are narrow compared with
+$|V|$, some exceptional clause avoids the forced set.
+
+\section{Deletion and in-place extended resolution}\label{sec:equiv}
+
+This section outlines the proofs of Theorems~\ref{thm:xorpoly}, \ref{thm:equiv}
+and~\ref{thm:dnf}. Call a variable \emph{spare} if it does not occur in $F$. RAT steps and SR
+steps are first simulated with two spare variables that the given refutation does not use.
+Spare variables are then removed from a refutation by resolving on them.
+
+\subsection{Simulating a RAT step}\label{sec:rat}
+We prove Theorem~\ref{thm:equiv}(a) for a pool that contains two spare variables $y,z$. A unit
+propagation step is replaced by the resolution derivation it describes. Consider a step that
+adds $C=p\vee C'$, where $C$ is RAT on $p$ with respect to the current set $\Gamma$.
+
+First define $z$ as the conjunction of the negations of the literals of $C'$. Binary
+definitions suffice: $y$ and $z$ alternately take the conjunction of the negated literals so
+far, and the clauses of each are deleted once the other has been defined from it. Next define
+$y\leftrightarrow p\vee z$. Every clause of $\Gamma$ that contains $p$ or $\bar p$ is now
+derived with $y$ in place of $p$. For a clause $p\vee D'$ this is immediate from $p\to y$. For
+a clause $\bar p\vee D'$, the definition of $y$ gives $\bar y\vee z\vee D'$. The clause
+$\bar z\vee D'$ follows from the definition of $z$ if $C'\cup D'$ contains a complementary
+pair, and otherwise from the RAT condition $\Gamma\up p\vee C'\vee D'$ by resolving with
+$\bar p\vee D'$. So $\bar y\vee D'$ follows. Finally $y\vee C'$ follows from $z\to y$ and the
+clause $z\vee C'$. Now delete every clause containing $p$ or $z$. The current set is
+$\Gamma\cup\{C\}$ with $y$ in place of $p$. A renaming step restores the original names: it
+defines $p\leftrightarrow y$, rewrites the clauses containing $y$, and deletes the old ones.
+One RAT step costs $O((n+1)(|\Gamma|+n+1))$ steps, so the in-place refutation has size
+$O(k\cdot(n+1)\cdot(|F|+k+n))$.
+
+\subsection{Eliminating a variable from a refutation}\label{sec:elim}
+Let $p$ be a variable. For a clause set $\Gamma$ let $\mathrm{DP}_p(\Gamma)$ consist of the
+clauses of $\Gamma$ without $p$ and all non-tautological resolvents on $p$ of two clauses of
+$\Gamma$. This is $\Gamma(x)$ of~\cite[Def.~3.5]{BT21} and $\mathrm{DP}$
+of~\cite{Kullmann99}, after Rule~III of~\cite{DP60}. We transform a $\DRAT$ derivation
+$\Gamma_0,\Gamma_1,\dots$ into a $\DRAT$ derivation that passes through
+$\mathrm{DP}_p(\Gamma_0),\mathrm{DP}_p(\Gamma_1),\dots$ and in which $p$ does not occur. If $p$
+does not occur in $F=\Gamma_0$, the first set is $F$. If the last set contains the empty
+clause, so does its image.
+
+\begin{lemma}\label{lem:rupdp}
+If $C$ does not contain $p$ and $\Gamma\up C$, then $\mathrm{DP}_p(\Gamma)\up C$.
+\end{lemma}
+\begin{proof}
+Suppose $\mathrm{DP}_p(\Gamma)\not\up C$, and let $S$ be a set of literals, closed under unit
+propagation in $\mathrm{DP}_p(\Gamma)$, that contains the negations of the literals of $C$ and
+falsifies no clause of $\mathrm{DP}_p(\Gamma)$. No two clauses $p\vee A$ and $\bar p\vee B$ of
+$\Gamma$ have both $A$ and $B$ falsified by $S$, since $S$ would falsify their resolvent. If
+$S$ falsifies no such $A$ and no such $B$, it is closed in $\Gamma$. Otherwise, say $S$
+falsifies $A$ for a clause $p\vee A$. Then $S\cup\{p\}$ is closed in $\Gamma$, because a literal $\ell$ propagated by a
+clause $\bar p\vee B$ is propagated by the resolvent $A\vee B$ or is the complement of a
+literal of $A$. In both cases $\Gamma\not\up C$.
+\end{proof}
+
+A deletion in the given derivation is matched by deleting the clauses that leave
+$\mathrm{DP}_p$. Let a clause $C$ be added to $\Gamma$. If $C$ follows by unit propagation or
+is RAT on a literal of $p$, every clause that enters $\mathrm{DP}_p$ follows from $\Gamma$ by
+unit propagation and does not contain $p$, so Lemma~\ref{lem:rupdp} applies. Let $C$ be RAT on
+a literal $\ell$ of another variable. A new resolvent of $C$ on $p$ need not be RAT on $\ell$
+with respect to $\mathrm{DP}_p(\Gamma)$, because the clauses it must be checked against are
+themselves resolvents. We therefore first add to $\Gamma$ the non-tautological clauses
+$C\cup(G\setminus\{\bar\ell\})$ for $G\in\Gamma$ containing $\bar\ell$, which follow by unit
+propagation from the RAT condition. In the enlarged set every new resolvent is RAT on $\ell$,
+each check being satisfied by subsumption, and the auxiliary clauses are deleted afterwards.
+Eliminating $p$ from one step costs $O((M+1)^3)$ steps when the current set has $M$ clauses.
+
+For Theorem~\ref{thm:equiv}(b), the definition steps of an in-place refutation are RAT steps
+and its other additions are unit propagation steps, which gives a $\DRAT$ refutation of size
+at most $k$. For Theorem~\ref{thm:equiv}(a) without spare variables, let $x_1,x_2$ be two
+variables of $F$. A formula on at most one variable is refuted directly. Eliminating $x_1$ and
+then $x_2$ from a $\DRAT$ refutation of $F$ gives a $\DRAT$ refutation of
+$F_2=\mathrm{DP}_{x_2}(\mathrm{DP}_{x_1}(F))$ of polynomial size in which neither occurs.
+In-place extended resolution derives $F_2$ from $F$ by resolution steps and deletions, and
+then replays this refutation as in Section~\ref{sec:rat} with $x_1$ and $x_2$ as $y$ and $z$.
+
+For RAT clauses of width two, eliminate one variable $v$ of $F$ from the formula and the
+refutation. A RAT step that adds $p\vee C'$ is then simulated with $v$ in the role of a spare
+variable. The definition $v\leftrightarrow p\vee\bigwedge_{c\in C'}\bar c$ is built one literal
+at a time by blocked clauses of width two and unit propagation. The clauses containing $p$ are
+rewritten with $v$ in place of $p$ as in Section~\ref{sec:rat}. The copy $p\leftrightarrow v$,
+two RAT clauses of width two, restores the original names, after which no clause contains $v$.
+
+\subsection{Substitution redundancy}\label{sec:sr}
+For Theorem~\ref{thm:equiv}(d) we simulate an SR step by $\DRAT$ steps with two spare variables
+$x,w$, which are then eliminated as in Section~\ref{sec:elim}. Let $C$ be SR with respect to
+$\Gamma$ with witness $\tau$, and let $\Delta=\Gamma\cup\{C\}$. Define $x\leftrightarrow\neg C$
+by blocked clauses. Then $x\vee D$ follows by unit propagation for every $D\in\Delta$, and so
+does $\bar x\vee\tau(D)$ when $\tau\not\models D$, by the SR condition. All other clauses are
+deleted. The substitution is now undone one variable at a time. The current set is kept of the
+form $\{x\vee D:D\in\Delta\}\cup\{\bar x\vee\rho(D):D\in\Delta\}$ while $\rho$ passes from
+$\tau$ to the identity through updates of a single variable. Each update is carried out by
+blocked clauses and unit propagation steps, with $w$ as a temporary name where $\tau$ permutes
+variables cyclically. At the end every $D\in\Delta$ follows from $x\vee D$ and $\bar x\vee D$,
+and $x$ and $w$ occur in no clause. One SR step costs $O((n+1)(|\Gamma|+1))$ steps.
+
+\subsection{Blocked clauses suffice}
+For Theorem~\ref{thm:equiv}(c), let $C=p\vee C'$ be RAT on $p$ with respect to $\Gamma$, and
+let $S$ be the set of clauses $D=\bar p\vee D'$ of $\Gamma$ for which $C'\cup D'$ has no
+complementary pair. For each $D\in S$ add the clause $C'\cup D'$ and the weakenings
+$D\vee\bar c$ for the literals $c$ of $C'$ not in $D'$, and delete $D$. Then $C$ is blocked,
+and each $D\in S$ is recovered by unit propagation. This is the simulation of~\cite{KRH18} as
+used in~\cite{BT21}.
+
+\subsection{3-XOR systems}\label{sec:xorinplace}
+For Theorem~\ref{thm:xorpoly}, pass to a minimally unsatisfiable subsystem $D$, which has at
+most $n+1$ equations. Gaussian elimination is carried out in place on equations of width at
+most four. A move merges two equations that share a variable, possibly after sliding a
+variable along a chain of variables that occur in exactly two equations. Alternatively it
+moves part of a variable that occurs at least four times onto a variable that no current
+clause contains, defined as the corresponding partial sum. Each move lowers the potential
+$5|S|+\sum_x(\mathrm{occ}(x)-2)$, where $S$ is the current set of equations, and costs
+$O(|S|+1)$ steps. The potential is at most $8|D|$ at the start. When no move applies, at most
+four equations remain, and they are refuted directly. For a system of $m$ equations this gives
+a $\DRAT$ refutation of $O(m^2)$ steps, which Theorem~\ref{thm:equiv}(c) converts into a $\DBC$
+refutation.
+
+\subsection{DNF-resolution}
+A \emph{term} is a conjunction of literals of variables of $F$ without a complementary pair. A
+\emph{DNF-resolution} refutation of $F$ is a sequence of lines, each a set of terms read as
+their disjunction, that ends with the empty line. An initial line is a clause of $F$ with its
+literals as terms, a line $\ell\vee\bar\ell$, or a line that contains the empty term.
+\emph{Weakening and $\wedge$-elimination} passes from a line to any line
+such that every term of the premise contains a term of the conclusion.
+\emph{$\wedge$-introduction} passes from $A\vee T_1$ and $B\vee T_2$ to
+$A\vee B\vee(T_1\wedge T_2)$. \emph{Cut} passes from $A\vee T$ and
+$B\vee\bar\ell_1\vee\dots\vee\bar\ell_r$ to $A\vee B$, where $T=\ell_1\wedge\dots\wedge\ell_r$.
+This is essentially the system $R^+$ of Kraj\'{\i}\v{c}ek~\cite[Definition~1.1]{Krajicek01}.
+$\mathrm{Res}(k)$ is the case of terms with at most $k$ literals. The rules of $\mathrm{Res}(k)$
+in~\cite[Definition~2.1]{SBI04} are instances of these, except that their $\wedge$-introduction
+has up to $k$ premises and becomes at most $k-1$ of ours.
+
+\begin{theorem}\label{thm:dnf}
+Let $F$ be a CNF on $n$ variables.
+\begin{enumerate}
+\item[(a)] A DNF-resolution refutation of $F$ with $N$ lines, at most $p$ terms per line and at
+      most $w$ literals per term can be converted into a $\DBC$ refutation of $F$, and into a
+      $\DRAT$ refutation of $F$, of size polynomial in $N+p+w+|F|+n$. In particular $\DBC$
+      simulates $\mathrm{Res}(k)$, with a bound that is polynomial in $k$.
+\item[(b)] Let $M$ be a set of $k$ variables of $F$. A $\DRAT$ refutation of $F$ of size $t$ in
+      which every line that does not follow by unit propagation is RAT on a literal of a
+      variable of $M$ can be converted into a DNF-resolution refutation of $F$ with at most
+      $2^{k+1}(t+k+2)\,q$ lines, where $q$ is bounded by a polynomial in $n+|F|+t$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+(a) Let $K=\lceil\log_2N\rceil$, and suppose first that $2K$ spare variables are available,
+the \emph{pointer} variables, in two banks of $K$. The refutation is read backwards. The
+invariant is that the pointer, a number written in binary in one bank, is the index of a line
+all of whose terms are false. At the start it points to the empty line. One step copies the
+pointer into the other bank by RAT clauses. At a cut or $\wedge$-introduction the new pointer
+is the index of a premise, chosen by the truth values of at most $w+1$ literals or terms. A
+clause of $F$ or a line $\ell\vee\bar\ell$ gives a conflict. Without spare variables, take the
+pointer variables among the variables of $F$ and use one spare variable $y$. For each of the
+$4^K$ assignments $\rho$ to the pointer variables, the refutation restricted by $\rho$ leaves
+them free. It is run as before with clauses $\bar y\vee C$, while clauses $y\vee A$ keep the
+current set, and the two kinds never meet in a RAT check. Each run returns the clause falsified by $\rho$. These
+clauses refute $F$, and $y$ is eliminated as in Section~\ref{sec:elim}. A formula with fewer
+than $2K$ variables is refuted directly, and Theorem~\ref{thm:equiv}(c) gives the $\DBC$
+refutation.
+
+(b) Split on the assignments to $M$ and follow the refutation forwards. A RAT step on $p$ keeps
+the assignment or flips $p$, according to whether the added clause is true.
+\end{proof}
+
+\section{Spare variables}\label{sec:reg}
+
+Theorem~\ref{thm:reg} follows by induction on $t$ from the case of one additional variable,
+Proposition~\ref{prop:one}. Deletions of clauses of $F$ are not carried out: a subsumed clause
+of $F$ can be kept, and the refutation stays valid. The section ends with a condition under
+which a chain padding can be contracted.
+
+\begin{proposition}\label{prop:one}
+Let $p$ be a variable that does not occur in $F$, and let a $\DSR$ derivation from $F$ that never
+deletes a clause of $F$ reach the clause set $\Gamma$ with $s$ additions. Then a derivation of
+the same kind, in which no line contains $p$ and every witness leaves $p$ unchanged, reaches
+$\mathrm{DP}_p(\Gamma)$ with $O(ns^2)$ additions.
+\end{proposition}
+
+The proof replaces every clause set by its image under $\mathrm{DP}_p$. A line $C$ whose
+witness $\tau$ involves $p$ is replaced by $C$ itself, if $C$ does not contain $p$, and by the
+resolvents of $C$ on $p$. The witness of each is obtained from $\tau$ by replacing $p$ in the
+image by the matching constant and mapping $p$ to itself. The new lines satisfy a weaker
+rule, in which every clause of $\Gamma\cup\{C\}$ is satisfied by $\tau$ or has its image
+derivable by unit propagation from $\Gamma\wedge\neg C$. A step of this rule becomes at most
+$n+1$ steps of the rule of Buss and Thapen. In the induction this conversion is made once, at
+the end, which gives the factor $n+1$ of Theorem~\ref{thm:reg}. We do not know whether one
+spare variable can shorten a refutation that keeps $F$ by more than a constant factor.
+
+\paragraph{Contracting a chain.}
+By Corollary~\ref{cor:iff}(iv), new variables can be traded for the chain names of a padded
+formula. The chain names can be removed at no cost if the RAT steps satisfy a condition.
+
+\begin{proposition}\label{prop:collapse}
+Let $m\ge1$ and let every variable occur in $F$. A $\DRAT$ refutation of $\mathrm{Pad}_m(F,u)$
+in which no added or deleted clause contains a chain name can be converted into a $\DRAT$
+refutation of $F$ of no larger size. The same holds if unit propagation steps and deletions
+involve the chain names arbitrarily and every RAT step, on a literal $p$ with respect to the
+current set $\Gamma$, satisfies \textup{(A)} or \textup{(B)}, where $\sigma$ identifies the chain
+names with $u$: \textup{(A)} some clause $\bar p\vee E$ of $\Gamma$ has $\sigma(\ell)=\sigma(p)$
+for every literal $\ell$ of $E$; \textup{(B)} every clause $D$ of $\Gamma$ whose image
+$\sigma(D)$ is not tautological and contains $\sigma(\bar p)$ contains $\bar p$, and $\bar p$ is
+its only literal with image $\sigma(\bar p)$.
+\end{proposition}
+
+The refutation of $F$ consists of the images of the lines under $\sigma$, where clauses with
+tautological image are dropped. Unit propagation is preserved by every map of literals that
+commutes with negation, and \textup{(A)} or \textup{(B)} makes the RAT condition of a line
+transfer to its image.
+
+\section{Formalisation}\label{sec:formal}
+
+The numbered statements of this paper are proved in Lean~4 (version 4.33.1) with Mathlib.
+Appendix~\ref{app:lean} lists the formal statements. Where a statement here uses $O$, $\Omega$
+or ``polynomial'', the formal statement has an explicit bound. The proof sketches of
+Sections~\ref{sec:lb}--\ref{sec:reg} describe the formal proofs but are not themselves checked.
+The results cited from other papers are not formalised.
+
+The definitions of Section~\ref{sec:prelim} and the statements of the theorems are in files that
+import only Mathlib and one another (\texttt{Definitions/}, \texttt{PaperDefinitions.lean} and
+\texttt{Statement.lean}), so they can be read without the proofs. The definitions of the
+redundancy rules follow~\cite[Section~1]{BT21}, and a further file checks them on small examples
+that separate the five rules. \texttt{Solution.lean} proves
+108 statements: those of the paper and supporting statements that are not claimed here.
+
+Four checks were run on the final sources, which a list of checksums identifies. The build
+prints no warning. The report of the axioms used lists only \texttt{propext},
+\texttt{Classical.choice} and \texttt{Quot.sound} for each of the 108 theorems. The Lean kernel
+replays all of them from scratch (\texttt{leanchecker}). Comparator, which checks every proof
+against its statement with the Lean kernel and with the independent kernel nanoda, accepts all
+108. Comparator's sandbox requires Linux. The run was made on macOS under a
+\texttt{sandbox-exec} profile that denies network access and file writes outside the build
+directory and \texttt{/dev}, which is weaker. The script \texttt{check.sh} in the sources
+repeats the build and the axiom report.
+
+\paragraph{The two questions.}
+The negative answer to Question~1 is a formal theorem for the Frege system of
+Section~\ref{sec:prelim}, and another for the sequent calculus: there is no polynomial $q$ such
+that for every CNF $F$ on $n$ variables in which every variable occurs, every refutation of $F$
+of size $s$ in that system gives an $\SR$ refutation of $F$ with at most $q(n+|F|+s)$ lines. The
+formulas that show this are unsatisfiable 3-XOR systems. For Question~2, there is no polynomial
+$q$ such that every unsatisfiable 3-XOR system in which every variable occurs has an $\SR$
+refutation with at most $q(|F|)$ lines. The sequent calculus of Proposition~\ref{prop:other} is
+one-sided, with conjunctions and disjunctions of any arity; a proof is a sequence of sequents, and size counts symbols. Soundness of the Frege system, of the sequent calculus,
+of extended resolution, of tree-like $\mathrm{Res}(\oplus)$ and of DNF-resolution is proved.
+
+\paragraph{Constants.}
+The constants are explicit and far from optimal, and the lower bounds have content only for
+astronomically large $n$. In Theorem~\ref{thm:xor} the bound is $2^{\lfloor n/d\rfloor}/2$ with
+$\log_2 d\approx15\cdot2^{5.4\cdot10^{16}}$, and $n$ is a multiple of $3\cdot2^{30}$.
+Theorems~\ref{thm:cnf}--\ref{thm:release} are proved for $P\ge4304$, with exponents of the form
+$\lfloor n/c\rfloor-1$, where $\log_2 c\ge2\cdot10^{20}$. Theorem~\ref{thm:xorrel} has exponent
+$\lfloor n/2^{545}\rfloor$, and $\lfloor n/d\rfloor$ for arbitrary witnesses. The upper bounds
+and simulations of Theorems~\ref{thm:xorpoly}, \ref{thm:equiv} and~\ref{thm:dnf} hold for all
+$n$.
+
+\section{Open problems}\label{sec:open}
+
+\emph{Simulating extended resolution.} By Theorem~\ref{thm:equiv} and
+Corollary~\ref{cor:iff} this is one question for all five systems with deletion: can a $\DRAT$
+refutation of $\mathrm{Pad}_m(F,u)$ be converted into one of $F$ of polynomial size? RAT
+clauses of width two suffice (Section~\ref{sec:results}). We do not know whether RAT clauses of
+width one do, nor whether $\DRAT$ simulates Frege systems of depth three.
+
+\emph{Lower bounds with deletion.} The last entry of Table~\ref{tab:main} is tied to this
+question: if $\DRAT$ needs superpolynomial size on random regular 3-CNF, then either $\DRAT$
+does not simulate extended resolution, or extended resolution needs superpolynomial size on
+these formulas.
+
+\emph{Sound deletion.} By Theorems~\ref{thm:keep}(b) and~\ref{thm:xorpoly}, deleting only
+clauses that follow from the remaining ones by unit propagation makes even $\DSR$ exponentially
+weaker than $\DBC$ on random 3-XOR systems. Is $\DRAT$ equivalent to its restriction in which a
+clause is deleted only in this way, or together with all other clauses containing some
+variable once all their resolvents on it are present?
+
+\section*{Disclosure of AI assistance}
+Large language model assistants were used extensively in this work: to search for proofs, to
+write and repair the Lean formalisation, to run experiments, and to draft and edit the text.
+The formal counterpart of every numbered statement is machine-checked in Lean~4, with the
+qualifications of Section~\ref{sec:formal}; the proof sketches and the remaining text are not.
+The author is responsible for the statements, the definitions they
+rest on, and all claims made in the paper.
+
+\appendix
+\section{Formal statements}\label{app:lean}
+Each result is a \texttt{def} in \texttt{Statement.lean}, proved in \texttt{Solution.lean} by the
+theorem below (namespace \texttt{Redundancy}); \texttt{REFEREE.md} lists all formal statements,
+including those for the remaining parts of Theorems~\ref{thm:keep} and~\ref{thm:xorrel} and for
+Theorem~\ref{thm:reg} on the two random models. The depth condition and the last statement of
+Corollary~\ref{cor:inplace} are \texttt{randomRegular3Cnf\_inPlaceBoundedLowerBound} and
+\texttt{randomRegular3Cnf\_inPlaceMulDepthLowerBound}.
+
+\medskip
+{\scriptsize\centering
+\setlength{\tabcolsep}{2.5pt}\begin{tabular}{@{}ll@{\ }ll@{}}
+\toprule
+Result & Lean theorem & Result & Lean theorem \\
+\midrule
+Thm.~\ref{thm:xor} & \texttt{random3Xor\_lowerBounds} & Thm.~\ref{thm:reg} & \texttt{spareVariables\_lowerBound\_sr} \\
+Thm.~\ref{thm:cnf} & \texttt{randomRegular3Cnf\_lowerBounds} & Prop.~\ref{prop:srpr} & \texttt{srSeparatedFromPR} \\
+Thm.~\ref{thm:keep}(b),(c) & \texttt{randomRegular3Cnf\_deletionLowerBounds} & Prop.~\ref{prop:other}(a) & \texttt{random3Xor\_upperBounds} \\
+Thm.~\ref{thm:release}(a) & \texttt{randomRegular3Cnf\_releasedCoreLowerBounds} & Prop.~\ref{prop:other}(b) & \texttt{randomRegular3Cnf\_boundedERLowerBound} \\
+Thm.~\ref{thm:xorrel}, SR & \texttt{random3Xor\_srDeletionEveryRhs} & Cor.~\ref{cor:inplace} & \texttt{randomRegular3Cnf\_inPlaceMixedLowerBound} \\
+Thm.~\ref{thm:xorpoly} & \texttt{xor3\_polynomialDBC} & Prop.~\ref{prop:live} & \texttt{randomRegular3Cnf\_projectedLowerBound} \\
+Thm.~\ref{thm:equiv}(a) & \texttt{drat\_to\_inPlace} & Prop.~\ref{prop:weighted} & \texttt{randomRegular3Cnf\_weightedDRATLowerBound} \\
+Thm.~\ref{thm:equiv}(b) & \texttt{inPlace\_to\_drat} & Lemma~\ref{lem:rupdp} & \texttt{rup\_davisPutnam} \\
+Thm.~\ref{thm:equiv}(c) & \texttt{dbcSimulatesDRAT} & Thm.~\ref{thm:dnf}(b) & \texttt{fewPivotsToDNFResolution} \\
+Thm.~\ref{thm:equiv}(d) & \texttt{dratSimulatesDSR} & Prop.~\ref{prop:one} & \texttt{eliminate\_spareVariable\_strong} \\
+Cor.~\ref{cor:iff}(ii) & \texttt{dratSimulatesER\_iff\_inPlace} & Prop.~\ref{prop:collapse} & \texttt{collapsePadding}, \texttt{unpadFrozen} \\
+Cor.~\ref{cor:iff}(iii) & \texttt{dratSimulatesER\_iff\_spare} & Question 1 & \texttt{noRuleSimulatesLK} \\
+Cor.~\ref{cor:iff}(iv) & \texttt{dratSimulatesER\_iff\_unpad} & Section~\ref{sec:open} & \texttt{barrier} \\
+Width two & \texttt{widthTwoDRAT\_simulates\_drat} & Question 2 & \texttt{sprNotPolyOn3Xor} \\
+Thm.~\ref{thm:release}(b) & \texttt{randomRegular3Cnf\_releaseLowerBounds} & Cor.~\ref{cor:iff}(i) & \texttt{dsrSimulatesER\_iff\_drat} \\
+Thm.~\ref{thm:xorrel}, PR & \texttt{random3Xor\_prDeletionEveryRhs} & Thm.~\ref{thm:xorrel}, SPR & \texttt{random3Xor\_sprDeletion} \\
+Thm.~\ref{thm:dnf}(a) & \texttt{dbcSimulatesDNFResolution}, \texttt{dnfCostDBC\_poly} & $\mathrm{Res}(k)$ & \texttt{dbcSimulatesResK} \\
+After Cor.~\ref{cor:iff} & \texttt{pad\_of\_er} & After Thm.~\ref{thm:release} & \texttt{randomRegular3Cnf\_residualUnsat} \\
+\ref{prop:other}(a), Frege & \texttt{random3Xor\_fregeUpperBound} & Qu.~1, Frege & \texttt{noRuleSimulatesFrege} \\
+Frege & \texttt{fregeSimulatesLK}, \texttt{fregeSound} & $E^r_k$ & \texttt{eliminationBlowup\_closedForm} \\
+Frege & \texttt{fregeImplicationallyComplete} & Frege & \texttt{fregeRulesSound} \\
+\bottomrule
+\end{tabular}\par}
+
+{\footnotesize\let\oldbib\thebibliography
+\renewcommand{\thebibliography}[1]{\oldbib{#1}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\bibliographystyle{plain}
+\bibliography{refs}}
+\end{document}

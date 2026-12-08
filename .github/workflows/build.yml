@@ -1,0 +1,29 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lower-bounds-for-substitution-redundancy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    defaults:
+      run:
+        working-directory: lower-bounds-for-substitution-redundancy/lean
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lower-bounds-for-substitution-redundancy/lean
+          use-mathlib-cache: true
+          build: true
+          test: false
+          lint: false
+      - name: Axiom and hygiene checks
+        run: ./check.sh --no-build
