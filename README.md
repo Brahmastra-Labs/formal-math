@@ -1,6 +1,6 @@
 # formal-math
 
-Machine-checked Lean 4 formalizations published by Brahmastra Labs. Each subdirectory is
+Machine-checked Lean 4 formalizations published by DatacenterDotDev. Each subdirectory is
 self-contained: a paper and a Lake project with its own toolchain pin, README and build
 instructions.
 
