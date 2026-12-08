@@ -73,12 +73,15 @@ made on an earlier state of the sources, before the statements added from
 `check.sh`. Its log was not kept, so no wall time or job count of a cold build is recorded. The
 incremental runs made after each later addition were not logged either.
 
+## Continuous integration
+
+The workflow `.github/workflows/build.yml`, at the root of the repository, builds the library on
+every push and pull request and then runs `./check.sh --no-build`. The independent kernel replay
+and the Comparator run are not part of it; they are recorded in `leanchecker.log` and
+`comparator.log` (see `REFEREE.md`, section 6).
+
 ## Not done
 
-* The continuous-integration workflow `.github/workflows/build.yml` is prepared but has not run
-  (it runs once the repository is published). The independent kernel replay and the Comparator
-  run are recorded in `leanchecker.log` and `comparator.log` (see `REFEREE.md`, section 6).
-* Authors are to be added; the licence is MIT.
 * Many internal declarations and namespaces of the library keep working names (for example
   `structure3J`, `DRATvsER`), and module paths agree with namespaces only for the main
   developments.
