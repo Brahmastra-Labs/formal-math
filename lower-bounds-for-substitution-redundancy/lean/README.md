@@ -5,7 +5,8 @@ and Equivalence with In-Place Extended Resolution*, which is `paper/paper.pdf` i
 (`../paper/paper.pdf` from here). Every numbered result of the paper is stated in Lean and
 proved, with no axioms other than `propext`, `Classical.choice` and `Quot.sound`.
 
-Licence: MIT (see `LICENSE`). Author: Tristen Harr.
+Licence: MIT (see `LICENSE`). Author: Tristen Harr. To cite, see
+[`CITATION.cff`](../../CITATION.cff) at the root of the repository.
 
 ## Requirements
 

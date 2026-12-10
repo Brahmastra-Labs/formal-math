@@ -29,6 +29,24 @@ cd lower-bounds-for-substitution-redundancy/lean && lake exe cache get && ./chec
 The last line of the output is expected to be `ALL CHECKS PASSED`. The theorems use no axioms
 other than `propext`, `Classical.choice` and `Quot.sound`.
 
+## Citing
+
+Cite the paper, and name the commit if you rely on the Lean sources. GitHub's *Cite this
+repository* button gives the same entry in APA and BibTeX from [`CITATION.cff`](CITATION.cff).
+
+```bibtex
+@unpublished{Harr2026SubstitutionRedundancy,
+  author = {Harr, Tristen},
+  title  = {Lower Bounds for Substitution Redundancy and Equivalence with
+            In-Place Extended Resolution},
+  year   = {2026},
+  month  = dec,
+  note   = {Manuscript with Lean~4 formalization,
+            folder \texttt{lower-bounds-for-substitution-redundancy}},
+  url    = {https://github.com/Brahmastra-Labs/formal-math}
+}
+```
+
 ## License
 
 MIT, see [LICENSE](LICENSE).

@@ -1,0 +1,41 @@
+cff-version: 1.2.0
+message: >-
+  If you use a formalization from this repository, please cite the paper it
+  accompanies (the preferred citation below) and, if you rely on the Lean
+  sources, this repository at the commit you used.
+title: "formal-math: machine-checked Lean 4 formalizations"
+type: software
+authors:
+  - family-names: "Harr"
+    given-names: "Tristen"
+date-released: 2026-12-08
+license: MIT
+repository-code: "https://github.com/Brahmastra-Labs/formal-math"
+url: "https://github.com/Brahmastra-Labs/formal-math"
+abstract: >-
+  Machine-checked Lean 4 formalizations published by DatacenterDotDev. Each
+  subdirectory is self-contained: a paper and a Lake project with its own
+  toolchain pin, README and build instructions.
+keywords:
+  - Lean 4
+  - Mathlib
+  - formal verification
+  - proof complexity
+  - substitution redundancy
+  - extended resolution
+preferred-citation:
+  type: unpublished
+  title: >-
+    Lower Bounds for Substitution Redundancy and Equivalence with In-Place
+    Extended Resolution
+  authors:
+    - family-names: "Harr"
+      given-names: "Tristen"
+  year: 2026
+  month: 12
+  url: "https://github.com/Brahmastra-Labs/formal-math/blob/main/lower-bounds-for-substitution-redundancy/paper/paper.pdf"
+  repository-code: "https://github.com/Brahmastra-Labs/formal-math/tree/main/lower-bounds-for-substitution-redundancy"
+  notes: >-
+    Manuscript with Lean 4 formalization (Lean v4.33.1, Mathlib), in the
+    folder lower-bounds-for-substitution-redundancy of
+    https://github.com/Brahmastra-Labs/formal-math
