@@ -42,15 +42,17 @@ repository* button gives the same entry in APA and BibTeX from [`CITATION.cff`](
   year   = {2026},
   month  = dec,
   note   = {Manuscript with Lean~4 formalization,
-            folder \texttt{lower-bounds-for-substitution-redundancy}},
+            folder \texttt{lower-bounds-for-substitution-redundancy}.
+            First presented and distributed in print on 7 December 2026},
   url    = {https://github.com/Brahmastra-Labs/formal-math}
 }
 ```
 
-The results were first presented publicly in
-[Session 3 of the Future of Compilers & Programming Languages Working Group](https://www.youtube.com/watch?v=nVUpfAkzylk),
-published on YouTube on 2026-12-08 at 21:09:21 UTC (13:09:21 PST). The paper and the Lean sources
-have been public in this repository since the same day.
+The results were first presented publicly on the evening of 2026-12-07 (US Pacific time), at
+Session 3 of the Future of Compilers & Programming Languages Working Group, where printed copies
+of the paper were handed out. The [recording](https://www.youtube.com/watch?v=nVUpfAkzylk) was
+published on YouTube on 2026-12-08 at 21:09:21 UTC (13:09:21 PST), and the paper and the Lean
+sources have been public in this repository since 2026-12-08.
 
 ## License
 

@@ -38,7 +38,8 @@ preferred-citation:
   notes: >-
     Manuscript with Lean 4 formalization (Lean v4.33.1, Mathlib), in the
     folder lower-bounds-for-substitution-redundancy of
-    https://github.com/Brahmastra-Labs/formal-math
+    https://github.com/Brahmastra-Labs/formal-math. First presented, and
+    distributed in print, on 2026-12-07.
 references:
   - type: video
     title: "Session 3 | Future of Compilers & Programming Languages Working Group"
@@ -49,6 +50,7 @@ references:
     medium: "YouTube"
     url: "https://www.youtube.com/watch?v=nVUpfAkzylk"
     notes: >-
-      Public presentation of the results. Published 2026-12-08T21:09:21Z
-      (13:09:21 PST), the date from which the results have been publicly
-      available.
+      Recording of the session held on the evening of 2026-12-07 (US Pacific
+      time), at which the results were presented and printed copies of the
+      paper were handed out; the results have been public since then. The
+      recording was published on YouTube at 2026-12-08T21:09:21Z (13:09:21 PST).
