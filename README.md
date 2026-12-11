@@ -47,6 +47,11 @@ repository* button gives the same entry in APA and BibTeX from [`CITATION.cff`](
 }
 ```
 
+The results were first presented publicly in
+[Session 3 of the Future of Compilers & Programming Languages Working Group](https://www.youtube.com/watch?v=nVUpfAkzylk),
+published on YouTube on 2026-12-08 at 21:09:21 UTC (13:09:21 PST). The paper and the Lean sources
+have been public in this repository since the same day.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
